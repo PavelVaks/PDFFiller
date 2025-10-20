@@ -1,0 +1,76 @@
+═══════════════════════════════════════════════════════════════
+  PDF DOCUMENT FILLER - QUICK START
+═══════════════════════════════════════════════════════════════
+
+⚡ IMPORTANT: Database Setup Required Before First Use
+
+STEP 1: Set Up Database (One-Time Setup)
+────────────────────────────────────────────────────────────
+1. Open: https://supabase.com/dashboard/project/0ec90b57d6e95fcbda19832f
+2. Click: SQL Editor (left sidebar)
+3. Click: New Query
+4. Open file: supabase/migrations/001_initial_schema.sql
+5. Copy entire contents
+6. Paste into SQL Editor
+7. Click: Run (or press Cmd/Ctrl + Enter)
+8. Verify: "Success. No rows returned" message appears
+
+STEP 2: Start Using the App
+────────────────────────────────────────────────────────────
+The development server should already be running automatically!
+
+If not, run: npm run dev
+
+STEP 3: Test the Application
+────────────────────────────────────────────────────────────
+1. Open the app in your browser
+2. Upload a PDF document (drag & drop or click)
+3. Add fields: Click Signature, Initials, Text, or Date buttons
+4. Place fields: Click on PDF where you want each field
+5. Fill fields: Click "Fill Fields" button
+6. Complete: Click each field to fill it
+7. Download: Click "Download PDF" when all fields are complete
+
+═══════════════════════════════════════════════════════════════
+  FEATURES
+═══════════════════════════════════════════════════════════════
+
+✓ Upload PDF documents via drag-and-drop
+✓ Add signature, initial, text, and date fields
+✓ Draw, type, or upload signatures
+✓ Save signatures for reuse across fields
+✓ Fill all fields with appropriate content
+✓ Download completed PDF with flattened fields
+✓ Share documents via generated links
+✓ Persistent storage with Supabase
+
+═══════════════════════════════════════════════════════════════
+  DOCUMENTATION
+═══════════════════════════════════════════════════════════════
+
+→ GETTING_STARTED.md  - Full setup instructions
+→ DATABASE_SETUP.md   - Database configuration help
+→ FEATURES.md         - Complete feature list
+→ SETUP.md           - Detailed usage guide
+
+═══════════════════════════════════════════════════════════════
+  TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════
+
+Problem: "Documents not saving"
+Solution: Run the database migration (see STEP 1 above)
+
+Problem: "PDF not loading"
+Solution: Try a different PDF file (under 10MB, not password-protected)
+
+Problem: "Build errors"
+Solution: Run "npm install" to reinstall dependencies
+
+Problem: "Supabase errors"
+Solution: Verify .env file has correct credentials
+
+═══════════════════════════════════════════════════════════════
+
+Need more help? Check the documentation files listed above!
+
+Happy document filling! 🎉
