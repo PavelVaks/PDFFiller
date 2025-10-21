@@ -13,14 +13,13 @@ export interface DBPlaceholder {
   id: string;
   documentId: string;
   type: 'text' | 'signature' | 'initials' | 'date' | 'checkbox';
-  label: string;
   x: number;
   y: number;
   width: number;
   height: number;
-  page: number;
-  required: boolean;
-  fontSize?: number;
+  pageNumber: number;
+  value?: string;
+  isFilled: boolean;
   createdAt: string;
 }
 

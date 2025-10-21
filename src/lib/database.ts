@@ -115,14 +115,13 @@ export async function createPlaceholder(
       id: generateId(),
       documentId: placeholder.document_id,
       type: placeholder.type,
-      label: placeholder.label,
       x: placeholder.x,
       y: placeholder.y,
       width: placeholder.width,
       height: placeholder.height,
-      page: placeholder.page,
-      required: placeholder.required,
-      fontSize: placeholder.font_size,
+      pageNumber: placeholder.page_number,
+      value: placeholder.value,
+      isFilled: placeholder.is_filled,
       createdAt: now,
     };
 
@@ -132,14 +131,13 @@ export async function createPlaceholder(
       id: dbPlaceholder.id,
       document_id: dbPlaceholder.documentId,
       type: dbPlaceholder.type,
-      label: dbPlaceholder.label,
       x: dbPlaceholder.x,
       y: dbPlaceholder.y,
       width: dbPlaceholder.width,
       height: dbPlaceholder.height,
-      page: dbPlaceholder.page,
-      required: dbPlaceholder.required,
-      font_size: dbPlaceholder.fontSize,
+      page_number: dbPlaceholder.pageNumber,
+      value: dbPlaceholder.value,
+      is_filled: dbPlaceholder.isFilled,
       created_at: dbPlaceholder.createdAt,
     };
 
@@ -159,14 +157,13 @@ export async function getPlaceholders(documentId: string): Promise<Placeholder[]
         id: p.id,
         document_id: p.documentId,
         type: p.type,
-        label: p.label,
         x: p.x,
         y: p.y,
         width: p.width,
         height: p.height,
-        page: p.page,
-        required: p.required,
-        font_size: p.fontSize,
+        page_number: p.pageNumber,
+        value: p.value,
+        is_filled: p.isFilled,
         created_at: p.createdAt,
       }))
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
@@ -190,14 +187,13 @@ export async function updatePlaceholder(
     const updated: DBPlaceholder = {
       ...existing,
       type: updates.type || existing.type,
-      label: updates.label || existing.label,
       x: updates.x !== undefined ? updates.x : existing.x,
       y: updates.y !== undefined ? updates.y : existing.y,
       width: updates.width !== undefined ? updates.width : existing.width,
       height: updates.height !== undefined ? updates.height : existing.height,
-      page: updates.page !== undefined ? updates.page : existing.page,
-      required: updates.required !== undefined ? updates.required : existing.required,
-      fontSize: updates.font_size !== undefined ? updates.font_size : existing.fontSize,
+      pageNumber: updates.page_number !== undefined ? updates.page_number : existing.pageNumber,
+      value: updates.value !== undefined ? updates.value : existing.value,
+      isFilled: updates.is_filled !== undefined ? updates.is_filled : existing.isFilled,
     };
 
     await dbManager.put('placeholders', updated);
