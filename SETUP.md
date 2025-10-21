@@ -10,34 +10,23 @@ This application allows users to upload PDF documents, add fillable fields (sign
 - **Reuse Signatures**: Saved signatures can be reused across multiple fields
 - **Fill Fields**: Fill all placeholders with appropriate content
 - **Download Completed PDF**: Export flattened PDF with all fields embedded
-- **Share Documents**: Generate shareable links for others to fill documents
-- **Persistent Storage**: Documents and progress saved to Supabase
+- **Local Storage**: All documents and data stored locally in your browser using IndexedDB
 
-## Database Setup
+## Installation
 
-The application uses Supabase for data persistence. The database schema needs to be initialized.
-
-### Option 1: Manual Setup via Supabase Dashboard
-
-1. Go to your Supabase project dashboard
-2. Navigate to the SQL Editor
-3. Copy the contents of `supabase/migrations/001_initial_schema.sql`
-4. Paste and execute in the SQL Editor
-
-### Option 2: Using Supabase CLI (if available)
-
+1. Install dependencies:
 ```bash
-supabase db push
+npm install
 ```
 
-## Environment Variables
-
-The `.env` file already contains your Supabase configuration:
-
+2. Start the development server:
+```bash
+npm run dev
 ```
-VITE_SUPABASE_URL=https://0ec90b57d6e95fcbda19832f.supabase.co
-VITE_SUPABASE_ANON_KEY=<your-anon-key>
-```
+
+3. Open your browser to the provided local URL (usually `http://localhost:5173`)
+
+That's it! No database configuration or environment variables needed.
 
 ## Usage
 
@@ -45,7 +34,7 @@ VITE_SUPABASE_ANON_KEY=<your-anon-key>
 
 - Navigate to the home page
 - Drag and drop a PDF file or click to browse
-- The document will be uploaded and you'll be redirected to the editor
+- The document will be stored locally and you'll be redirected to the editor
 
 ### 2. Add Fields to the PDF (Edit Mode)
 
@@ -74,8 +63,7 @@ VITE_SUPABASE_ANON_KEY=<your-anon-key>
 
 - Click the "Share" button in Fill Mode
 - Copy the generated link
-- Anyone with the link can fill the document
-- Note: This is a demo feature - all users can access any document
+- Note: Since data is stored locally, sharing works only if the recipient has access to the same browser/device
 
 ### 5. Download Completed PDF
 
@@ -100,16 +88,12 @@ src/
 │   ├── EditDocument.tsx         # Document editing page
 │   └── FillDocument.tsx         # Document filling page
 ├── lib/
-│   ├── supabase.ts             # Supabase client setup
+│   ├── indexedDB.ts            # IndexedDB manager
 │   ├── database.ts             # Database operations
 │   └── pdfUtils.ts             # PDF manipulation utilities
 ├── types/
 │   └── index.ts                # TypeScript type definitions
 └── App.tsx                     # Main app with routing
-
-supabase/
-└── migrations/
-    └── 001_initial_schema.sql  # Database schema
 ```
 
 ## Technologies Used
@@ -121,12 +105,17 @@ supabase/
 - **React Router**: Navigation
 - **React PDF**: PDF rendering
 - **pdf-lib**: PDF manipulation and field flattening
-- **Supabase**: Backend database and storage
+- **IndexedDB**: Local browser storage
 - **Lucide React**: Icons
 
-## Session Management
+## Local Storage
 
-The application uses browser localStorage to create anonymous sessions. Each user gets a unique `session_id` that persists documents and saved signatures across page reloads. This allows for a seamless experience without requiring authentication.
+The application uses IndexedDB to store all data locally in your browser:
+- Documents and their PDF files
+- Field placements and values
+- Saved signatures and initials
+
+Data persists across browser sessions but is tied to your specific browser and device. Clearing browser data will remove all stored documents.
 
 ## Troubleshooting
 
@@ -135,37 +124,50 @@ The application uses browser localStorage to create anonymous sessions. Each use
 - Check browser console for errors
 - Try a different PDF file
 
-### Database Errors
-- Verify Supabase credentials in `.env`
-- Ensure database migration has been applied
-- Check Supabase dashboard for table existence
+### Data Not Persisting
+- Ensure you're not in private/incognito mode
+- Check that IndexedDB is enabled in your browser
+- Try clearing browser cache and reloading
 
 ### Signatures Not Saving
-- Clear browser cache and localStorage
-- Check network tab for failed requests
-- Verify RLS policies in Supabase
+- Clear browser cache
+- Check browser console for errors
+- Verify IndexedDB is working (check Developer Tools > Application > IndexedDB)
 
 ### Download Not Working
 - Ensure all fields are filled
 - Check browser console for errors
 - Try with a smaller PDF file first
 
+## Browser Compatibility
+
+The application works in all modern browsers that support:
+- IndexedDB
+- Canvas API
+- FileReader API
+
+Tested on:
+- Chrome 90+
+- Firefox 88+
+- Safari 14+
+- Edge 90+
+
 ## Future Enhancements
 
 Potential improvements for production use:
 
-1. **User Authentication**: Add proper user accounts
-2. **Access Control**: Restrict document access by owner/signer
-3. **Email Notifications**: Send signing requests via email
-4. **Audit Trail**: Track who signed what and when
-5. **Templates**: Save document templates for reuse
-6. **Bulk Operations**: Sign multiple documents at once
-7. **Mobile App**: Native iOS/Android applications
-8. **E-Signature Compliance**: Add legal compliance features
+1. **Cloud Storage**: Add optional cloud backup
+2. **User Authentication**: Add accounts for multi-device sync
+3. **Access Control**: Share documents with specific users
+4. **Email Notifications**: Send signing requests via email
+5. **Audit Trail**: Track who signed what and when
+6. **Templates**: Save document templates for reuse
+7. **Bulk Operations**: Sign multiple documents at once
+8. **Mobile App**: Native iOS/Android applications
 
 ## Support
 
-For issues or questions, check:
-- Browser console for error messages
-- Supabase dashboard for database issues
-- Network tab for API failures
+For issues or questions:
+- Check the browser console for error messages
+- Verify IndexedDB is enabled in your browser
+- Ensure you're using a supported browser version

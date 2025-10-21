@@ -20,7 +20,7 @@
 - Click-to-place interface
 - Visual field indicators with icons
 - Delete fields with X button
-- Fields persist to Supabase database
+- Fields persist to IndexedDB
 
 ### 3. Signature & Initial Creation ✓
 - **Three input methods**:
@@ -32,7 +32,7 @@
 - Signature validation before saving
 
 ### 4. Signature Reuse ✓
-- Save signatures to database for reuse
+- Save signatures to local storage for reuse
 - "Saved" tab shows previously created signatures
 - Delete saved signatures option
 - Automatically loads saved signatures in modal
@@ -59,23 +59,22 @@
 - Generate unique document URLs
 - Copy link to clipboard
 - Access documents via `/fill/:id` route
-- Mock sharing for testing (open access)
-- Session-based document association
+- Note: Works within same browser/device only (local storage)
 
 ### 8. Data Persistence ✓
-- Supabase database integration
+- IndexedDB browser storage
 - Documents stored with metadata
 - Placeholders linked to documents
-- Saved signatures per session
-- Session ID in localStorage
+- Saved signatures stored locally
 - Automatic data sync
+- No backend required
 
 ### 9. Responsive UI ✓
 - Clean, minimal interface
 - Mobile-friendly layout
 - Tailwind CSS styling
 - Lucide React icons
-- Professional color scheme (no purple!)
+- Professional color scheme
 - Hover states and transitions
 
 ### 10. Workflow Management ✓
@@ -97,7 +96,7 @@
 - **Styling**: Tailwind CSS
 - **PDF Rendering**: react-pdf + pdfjs-dist
 - **PDF Generation**: pdf-lib
-- **Database**: Supabase (PostgreSQL)
+- **Storage**: IndexedDB (browser-based)
 - **Build Tool**: Vite
 
 ### Component Structure
@@ -114,15 +113,14 @@ App (Router)
     └── DocumentEditor (same as above)
 ```
 
-### Database Schema
+### Storage Schema
 - **documents**: PDF metadata and file data
 - **placeholders**: Field definitions and values
-- **saved_signatures**: Reusable signature images
+- **signatures**: Reusable signature images
 
 ### State Management
 - React useState for local state
-- Supabase for persistence
-- localStorage for session tracking
+- IndexedDB for persistence
 - URL params for document routing
 
 ## User Experience Highlights
@@ -144,7 +142,7 @@ App (Router)
 ### Error Handling
 - File type validation (PDF only)
 - Missing field alerts
-- Database error messages
+- Storage error messages
 - Fallback UI for failures
 - Graceful degradation
 
@@ -169,15 +167,17 @@ To test all features:
 8. **Fill Date**: Click date field, select or use today
 9. **Fill Initials**: Click initials field, add initials
 10. **Check Progress**: See X/Y completion counter
-11. **Share**: Click share button, copy link
+11. **Share**: Click share button, copy link (works in same browser)
 12. **Download**: Complete all fields, click download
 13. **Verify**: Open downloaded PDF, confirm all fields are embedded
 
 ## Known Limitations (MVP)
 
-- No user authentication (session-based only)
-- No access control (all documents are accessible)
-- No email notifications for sharing
+- No cloud storage (browser-only)
+- Sharing limited to same browser/device
+- No multi-device sync
+- No user authentication
+- No email notifications
 - No audit trail or signing history
 - No document templates
 - No bulk operations
@@ -186,7 +186,21 @@ To test all features:
 
 ## Future Enhancements
 
-See SETUP.md for a full list of potential production features.
+### Potential Cloud Features
+- Optional cloud backup
+- Multi-device synchronization
+- User accounts and authentication
+- Real document sharing via email
+- Collaborative editing
+- Audit trails and compliance features
+
+### Offline-First Improvements
+- Service worker for offline access
+- Background sync
+- Better mobile touch support
+- Bulk document operations
+- Document templates
+- Advanced PDF editing
 
 ## Browser Support
 
@@ -195,4 +209,8 @@ See SETUP.md for a full list of potential production features.
 - Safari 14+
 - Edge 90+
 
-Requires modern browser with Canvas API and FileReader support.
+Requires modern browser with:
+- IndexedDB support
+- Canvas API
+- FileReader API
+- Crypto API (for UUID generation)
