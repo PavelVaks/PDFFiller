@@ -1,11 +1,9 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
 import {
   FileSignature,
   Pen,
   Type,
   Calendar,
-  Save,
   Download,
   Share2,
   ArrowLeft,
@@ -24,7 +22,6 @@ import {
   getSavedSignatures,
   saveSavedSignature,
   deleteSavedSignature,
-  updateDocument,
 } from '../lib/database';
 import { flattenPdfWithPlaceholders, downloadPdf } from '../lib/pdfUtils';
 
@@ -35,7 +32,6 @@ interface DocumentEditorProps {
 }
 
 export default function DocumentEditor({ document, mode: initialMode, onBack }: DocumentEditorProps) {
-  const navigate = useNavigate();
   const [mode, setMode] = useState<'edit' | 'fill'>(initialMode);
   const [placeholders, setPlaceholders] = useState<Placeholder[]>([]);
   const [selectedPlaceholder, setSelectedPlaceholder] = useState<Placeholder | null>(null);
@@ -47,25 +43,41 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
   const [savedSignatures, setSavedSignatures] = useState<SavedSignature[]>([]);
   const [currentPageWidth, setCurrentPageWidth] = useState(0);
   const [currentPageHeight, setCurrentPageHeight] = useState(0);
+  const [basePageWidth, setBasePageWidth] = useState(0);
+  const [basePageHeight, setBasePageHeight] = useState(0);
+  const [currentScale, setCurrentScale] = useState(1);
+  const [currentPageNumber, setCurrentPageNumber] = useState(1);
   const [isSaving, setIsSaving] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+
+  const loadPlaceholders = useCallback(async () => {
+    const data = await getPlaceholders(document.id);
+    setPlaceholders(data);
+  }, [document.id]);
+
+  const loadSavedSignatures = useCallback(async () => {
+    const data = await getSavedSignatures();
+    setSavedSignatures(data);
+  }, []);
 
   useEffect(() => {
     loadPlaceholders();
     loadSavedSignatures();
-  }, [document.id]);
+  }, [loadPlaceholders, loadSavedSignatures]);
 
-  const loadPlaceholders = async () => {
-    const data = await getPlaceholders(document.id);
-    setPlaceholders(data);
-  };
+  // Add ESC key handler for canceling placeholder addition
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isAddingPlaceholder) {
+        setIsAddingPlaceholder(false);
+      }
+    };
 
-  const loadSavedSignatures = async () => {
-    const data = await getSavedSignatures();
-    setSavedSignatures(data);
-  };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAddingPlaceholder]);
 
-  const handleCanvasClick = async (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleCanvasClick = useCallback(async (e: React.MouseEvent<HTMLDivElement>) => {
     if (!isAddingPlaceholder) return;
 
     const rect = e.currentTarget.getBoundingClientRect();
@@ -75,16 +87,25 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
     const width = placeholderType === 'signature' ? 200 : placeholderType === 'initials' ? 100 : 150;
     const height = placeholderType === 'signature' ? 80 : placeholderType === 'initials' ? 50 : 30;
 
-    const pageNumber = Math.floor(y / currentPageHeight) + 1;
+    // Page number should be passed from the PDFViewer render callback, not calculated here
+    // For now, we'll use a simpler approach based on the current page being displayed
+    const pageNumber = currentPageNumber; // Use the tracked current page number
+
+    // Convert screen coordinates to unscaled coordinates for storage
+    // Use the current scale from the state
+    const unscaledX = currentScale > 0 ? x / currentScale : x;
+    const unscaledY = currentScale > 0 ? y / currentScale : y;
+    const unscaledWidth = currentScale > 0 ? width / currentScale : width;
+    const unscaledHeight = currentScale > 0 ? height / currentScale : height;
 
     const newPlaceholder = await createPlaceholder({
       document_id: document.id,
       type: placeholderType,
       page_number: pageNumber,
-      x,
-      y,
-      width,
-      height,
+      x: unscaledX,
+      y: unscaledY,
+      width: unscaledWidth,
+      height: unscaledHeight,
       is_filled: false,
     });
 
@@ -92,7 +113,7 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
       setPlaceholders([...placeholders, newPlaceholder]);
       setIsAddingPlaceholder(false);
     }
-  };
+  }, [isAddingPlaceholder, placeholderType, currentPageNumber, currentScale, document.id, placeholders]);
 
   const handleDeletePlaceholder = async (id: string) => {
     const success = await deletePlaceholder(id);
@@ -172,13 +193,19 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
   const handleDownload = async () => {
     if (!document.file_data) return;
 
+    // Validate that we have proper base dimensions for PDF generation
+    if (basePageWidth <= 0 || basePageHeight <= 0) {
+      alert('Unable to generate PDF. Please wait for the document to fully load and try again.');
+      return;
+    }
+
     setIsSaving(true);
     try {
       const pdfBytes = await flattenPdfWithPlaceholders(
         document.file_data,
         placeholders,
-        currentPageWidth,
-        currentPageHeight
+        basePageWidth,
+        basePageHeight
       );
 
       downloadPdf(pdfBytes, `${document.name.replace('.pdf', '')}_completed.pdf`);
@@ -337,11 +364,29 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
           <PDFViewer
             fileData={document.file_data}
             numPages={document.page_count}
+            onScaleChange={(scale) => setCurrentScale(scale)}
           >
-            {(pageNumber, pageWidth, pageHeight) => {
+            {(pageNumber, pageWidth, pageHeight, scale) => {
               if (currentPageWidth !== pageWidth || currentPageHeight !== pageHeight) {
                 setCurrentPageWidth(pageWidth);
                 setCurrentPageHeight(pageHeight);
+                
+                // Set base dimensions when first loaded (scale = 1.0 viewport)
+                if (basePageWidth === 0 || basePageHeight === 0) {
+                  const calculatedBaseWidth = scale > 0 ? pageWidth / scale : pageWidth;
+                  const calculatedBaseHeight = scale > 0 ? pageHeight / scale : pageHeight;
+                  
+                  // Ensure we have valid base dimensions
+                  if (calculatedBaseWidth > 0 && calculatedBaseHeight > 0) {
+                    setBasePageWidth(calculatedBaseWidth);
+                    setBasePageHeight(calculatedBaseHeight);
+                  }
+                }
+              }
+
+              // Update current page number when it changes
+              if (currentPageNumber !== pageNumber) {
+                setCurrentPageNumber(pageNumber);
               }
 
               return (
@@ -356,6 +401,9 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
                       <PlaceholderItem
                         key={placeholder.id}
                         placeholder={placeholder}
+                        scale={scale}
+                        basePageWidth={basePageWidth || pageWidth / scale}
+                        basePageHeight={basePageHeight || pageHeight / scale}
                         onDelete={
                           mode === 'edit'
                             ? () => handleDeletePlaceholder(placeholder.id)

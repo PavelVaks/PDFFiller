@@ -8,6 +8,10 @@ interface PlaceholderItemProps {
   onClick?: () => void;
   onMove?: (x: number, y: number) => void;
   isEditing?: boolean;
+  scale?: number; // Add scale prop
+  basePageWidth?: number; // Add base page width prop
+  basePageHeight?: number; // Add base page height prop
+  isMoving?: boolean; // Add loading state for move operations
 }
 
 const PLACEHOLDER_COLORS: Record<PlaceholderType, string> = {
@@ -37,15 +41,25 @@ export default function PlaceholderItem({
   onClick,
   onMove,
   isEditing = false,
+  scale = 1,
+  isMoving = false,
 }: PlaceholderItemProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
-  const [position, setPosition] = useState({ x: placeholder.x, y: placeholder.y });
+  
+  // Calculate scaled coordinates from stored placeholder coordinates
+  const scaledX = placeholder.x * scale;
+  const scaledY = placeholder.y * scale;
+  const scaledWidth = placeholder.width * scale;
+  const scaledHeight = placeholder.height * scale;
+  
+  const [position, setPosition] = useState({ x: scaledX, y: scaledY });
   const elementRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setPosition({ x: placeholder.x, y: placeholder.y });
-  }, [placeholder.x, placeholder.y]);
+    // Update position when placeholder coordinates or scale changes
+    setPosition({ x: scaledX, y: scaledY });
+  }, [scaledX, scaledY]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (!onMove || placeholder.is_filled) return;
@@ -57,6 +71,20 @@ export default function PlaceholderItem({
     setDragOffset({
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
+    });
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!onMove || placeholder.is_filled) return;
+
+    e.stopPropagation();
+    setIsDragging(true);
+
+    const touch = e.touches[0];
+    const rect = e.currentTarget.getBoundingClientRect();
+    setDragOffset({
+      x: touch.clientX - rect.left,
+      y: touch.clientY - rect.top,
     });
   };
 
@@ -73,8 +101,28 @@ export default function PlaceholderItem({
       const newX = e.clientX - parentRect.left - dragOffset.x;
       const newY = e.clientY - parentRect.top - dragOffset.y;
 
-      const maxX = parentRect.width - placeholder.width;
-      const maxY = parentRect.height - placeholder.height;
+      const maxX = parentRect.width - scaledWidth;
+      const maxY = parentRect.height - scaledHeight;
+
+      const clampedX = Math.max(0, Math.min(newX, maxX));
+      const clampedY = Math.max(0, Math.min(newY, maxY));
+
+      setPosition({ x: clampedX, y: clampedY });
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (!elementRef.current) return;
+
+      const parent = elementRef.current.parentElement;
+      if (!parent) return;
+
+      const touch = e.touches[0];
+      const parentRect = parent.getBoundingClientRect();
+      const newX = touch.clientX - parentRect.left - dragOffset.x;
+      const newY = touch.clientY - parentRect.top - dragOffset.y;
+
+      const maxX = parentRect.width - scaledWidth;
+      const maxY = parentRect.height - scaledHeight;
 
       const clampedX = Math.max(0, Math.min(newX, maxX));
       const clampedY = Math.max(0, Math.min(newY, maxY));
@@ -84,21 +132,38 @@ export default function PlaceholderItem({
 
     const handleMouseUp = () => {
       setIsDragging(false);
-      if (onMove && (position.x !== placeholder.x || position.y !== placeholder.y)) {
-        onMove(position.x, position.y);
+      if (onMove && (position.x !== scaledX || position.y !== scaledY)) {
+        // Convert back to unscaled coordinates for storage
+        const unscaledX = scale > 0 ? position.x / scale : position.x;
+        const unscaledY = scale > 0 ? position.y / scale : position.y;
+        onMove(unscaledX, unscaledY);
+      }
+    };
+
+    const handleTouchEnd = () => {
+      setIsDragging(false);
+      if (onMove && (position.x !== scaledX || position.y !== scaledY)) {
+        // Convert back to unscaled coordinates for storage
+        const unscaledX = scale > 0 ? position.x / scale : position.x;
+        const unscaledY = scale > 0 ? position.y / scale : position.y;
+        onMove(unscaledX, unscaledY);
       }
     };
 
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener('touchmove', handleTouchMove);
+    document.addEventListener('touchend', handleTouchEnd);
 
     return () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('touchmove', handleTouchMove);
+      document.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [isDragging, dragOffset, position, placeholder, onMove]);
+  }, [isDragging, dragOffset, position, scaledX, scaledY, scaledWidth, scaledHeight, scale, onMove]);
 
-  const handleClick = (e: React.MouseEvent) => {
+  const handleClick = () => {
     if (isDragging) return;
     if (onClick) onClick();
   };
@@ -110,14 +175,17 @@ export default function PlaceholderItem({
         PLACEHOLDER_COLORS[placeholder.type]
       } ${isEditing ? 'ring-2 ring-offset-2 ring-blue-400' : 'hover:opacity-80'} ${
         placeholder.is_filled ? 'opacity-100' : 'opacity-60'
-      } ${isDragging ? 'cursor-grabbing shadow-lg z-50' : onMove && !placeholder.is_filled ? 'cursor-grab' : 'cursor-pointer'}`}
+      } ${isDragging ? 'cursor-grabbing shadow-lg z-50' : onMove && !placeholder.is_filled ? 'cursor-grab' : 'cursor-pointer'} ${
+        isMoving ? 'opacity-50' : ''
+      }`}
       style={{
         left: `${position.x}px`,
         top: `${position.y}px`,
-        width: `${placeholder.width}px`,
-        height: `${placeholder.height}px`,
+        width: `${scaledWidth}px`,
+        height: `${scaledHeight}px`,
       }}
       onMouseDown={handleMouseDown}
+      onTouchStart={handleTouchStart}
       onClick={handleClick}
     >
       {placeholder.is_filled && placeholder.value ? (

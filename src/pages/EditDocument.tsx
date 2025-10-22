@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import DocumentEditor from '../components/DocumentEditor';
 import { getDocument } from '../lib/database';
@@ -10,14 +10,7 @@ export default function EditDocument() {
   const [document, setDocument] = useState<Document | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    console.log('[EditDocument] Component mounted with id:', id);
-    if (id) {
-      loadDocument(id);
-    }
-  }, [id]);
-
-  const loadDocument = async (docId: string) => {
+  const loadDocument = useCallback(async (docId: string) => {
     console.log('[EditDocument] Loading document:', docId);
     const doc = await getDocument(docId);
     if (doc) {
@@ -29,7 +22,14 @@ export default function EditDocument() {
       navigate('/');
     }
     setLoading(false);
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    console.log('[EditDocument] Component mounted with id:', id);
+    if (id) {
+      loadDocument(id);
+    }
+  }, [id, loadDocument]);
 
   if (loading) {
     return (

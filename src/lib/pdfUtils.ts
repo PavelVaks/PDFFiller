@@ -39,32 +39,51 @@ export async function flattenPdfWithPlaceholders(
   pageWidth: number,
   pageHeight: number
 ): Promise<Uint8Array> {
+  // Validate inputs
+  if (!originalPdfBase64 || pageWidth <= 0 || pageHeight <= 0) {
+    throw new Error('Invalid parameters for PDF generation');
+  }
+
   const pdfData = originalPdfBase64.includes(',') ? originalPdfBase64.split(',')[1] : originalPdfBase64;
   const pdfBytes = Uint8Array.from(atob(pdfData), c => c.charCodeAt(0));
-  const pdfDoc = await PDFDocument.load(pdfBytes);
+  const pdfDoc = await PDFDocument.load(pdfBytes.buffer as ArrayBuffer);
   const pages = pdfDoc.getPages();
 
   for (const placeholder of placeholders) {
     if (!placeholder.is_filled || !placeholder.value) continue;
 
     const page = pages[placeholder.page_number - 1];
-    if (!page) continue;
+    if (!page) {
+      console.warn(`Page ${placeholder.page_number} not found for placeholder ${placeholder.id}`);
+      continue;
+    }
 
     const { width: pdfPageWidth, height: pdfPageHeight } = page.getSize();
+
+    // Validate page dimensions
+    if (pdfPageWidth <= 0 || pdfPageHeight <= 0) {
+      console.warn(`Invalid page dimensions for page ${placeholder.page_number}`);
+      continue;
+    }
 
     const scaleX = pdfPageWidth / pageWidth;
     const scaleY = pdfPageHeight / pageHeight;
 
-    const x = placeholder.x * scaleX;
-    const y = pdfPageHeight - (placeholder.y * scaleY) - (placeholder.height * scaleY);
-    const width = placeholder.width * scaleX;
-    const height = placeholder.height * scaleY;
+    const x = Math.max(0, placeholder.x * scaleX);
+    const y = Math.max(0, pdfPageHeight - (placeholder.y * scaleY) - (placeholder.height * scaleY));
+    const width = Math.max(1, placeholder.width * scaleX);
+    const height = Math.max(1, placeholder.height * scaleY);
 
     if (placeholder.type === 'signature' || placeholder.type === 'initials') {
       try {
         const imageData = placeholder.value.includes(',')
           ? placeholder.value.split(',')[1]
           : placeholder.value;
+
+        if (!imageData) {
+          console.warn(`No image data for placeholder ${placeholder.id}`);
+          continue;
+        }
 
         let image;
         if (placeholder.value.includes('png')) {
@@ -80,10 +99,15 @@ export async function flattenPdfWithPlaceholders(
           height,
         });
       } catch (error) {
-        console.error('Error embedding image:', error);
+        console.error(`Error embedding image for placeholder ${placeholder.id}:`, error);
       }
     } else if (placeholder.type === 'text' || placeholder.type === 'date') {
-      const fontSize = Math.min(height * 0.6, 12);
+      if (!placeholder.value.trim()) {
+        console.warn(`Empty text value for placeholder ${placeholder.id}`);
+        continue;
+      }
+
+      const fontSize = Math.min(Math.max(height * 0.6, 8), 24); // Min 8px, max 24px
       page.drawText(placeholder.value, {
         x,
         y: y + (height / 2) - (fontSize / 2),
@@ -93,11 +117,11 @@ export async function flattenPdfWithPlaceholders(
     }
   }
 
-  return await pdfDoc.save();
+  return new Uint8Array(await pdfDoc.save());
 }
 
 export function downloadPdf(pdfBytes: Uint8Array, filename: string) {
-  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  const blob = new Blob([pdfBytes.buffer as ArrayBuffer], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

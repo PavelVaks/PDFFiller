@@ -12,7 +12,7 @@ export interface DBDocument {
 export interface DBPlaceholder {
   id: string;
   documentId: string;
-  type: 'text' | 'signature' | 'initials' | 'date' | 'checkbox';
+  type: 'text' | 'signature' | 'initials' | 'date';
   x: number;
   y: number;
   width: number;

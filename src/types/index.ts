@@ -6,7 +6,7 @@ export interface Document {
   file_url?: string;
   file_data?: string;
   page_count: number;
-  session_id: string;
+  session_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -27,7 +27,7 @@ export interface Placeholder {
 
 export interface SavedSignature {
   id: string;
-  session_id: string;
+  session_id?: string;
   type: 'signature' | 'initials';
   image_data: string;
   created_at: string;

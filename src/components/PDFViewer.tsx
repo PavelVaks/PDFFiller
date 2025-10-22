@@ -12,13 +12,15 @@ interface PDFViewerProps {
   fileData: string;
   numPages?: number;
   onLoadSuccess?: (numPages: number) => void;
-  children?: (pageNumber: number, pageWidth: number, pageHeight: number) => React.ReactNode;
+  onScaleChange?: (scale: number) => void;
+  children?: (pageNumber: number, pageWidth: number, pageHeight: number, scale: number) => React.ReactNode;
 }
 
 export default function PDFViewer({
   fileData,
   numPages: propNumPages,
   onLoadSuccess,
+  onScaleChange,
   children,
 }: PDFViewerProps) {
   const [numPages, setNumPages] = useState<number>(propNumPages || 0);
@@ -49,18 +51,37 @@ export default function PDFViewer({
   };
 
   const zoomIn = () => {
-    setScale((prev) => Math.min(prev + 0.2, 2.0));
+    setScale((prev) => {
+      const newScale = Math.min(prev + 0.2, 2.0);
+      if (onScaleChange) {
+        onScaleChange(newScale);
+      }
+      return newScale;
+    });
   };
 
   const zoomOut = () => {
-    setScale((prev) => Math.max(prev - 0.2, 0.5));
+    setScale((prev) => {
+      const newScale = Math.max(prev - 0.2, 0.5);
+      if (onScaleChange) {
+        onScaleChange(newScale);
+      }
+      return newScale;
+    });
   };
 
-  const onPageLoadSuccess = (page: any) => {
+  const onPageLoadSuccess = (page: { getViewport: (options: { scale: number }) => { width: number; height: number } }) => {
     const viewport = page.getViewport({ scale: 1.0 });
     setPageWidth(viewport.width);
     setPageHeight(viewport.height);
   };
+
+  // Use useEffect to notify parent of scale changes to avoid race conditions
+  useEffect(() => {
+    if (onScaleChange && pageWidth > 0) {
+      onScaleChange(scale);
+    }
+  }, [scale, pageWidth, onScaleChange]);
 
   return (
     <div className="flex flex-col h-full">
@@ -151,7 +172,7 @@ export default function PDFViewer({
               }}
             >
               <div className="relative w-full h-full pointer-events-auto">
-                {children(pageNumber, pageWidth * scale, pageHeight * scale)}
+                {children(pageNumber, pageWidth * scale, pageHeight * scale, scale)}
               </div>
             </div>
           )}

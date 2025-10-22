@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import DocumentEditor from '../components/DocumentEditor';
 import { getDocument } from '../lib/database';
@@ -10,13 +10,7 @@ export default function FillDocument() {
   const [document, setDocument] = useState<Document | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (id) {
-      loadDocument(id);
-    }
-  }, [id]);
-
-  const loadDocument = async (docId: string) => {
+  const loadDocument = useCallback(async (docId: string) => {
     const doc = await getDocument(docId);
     if (doc) {
       setDocument(doc);
@@ -25,7 +19,13 @@ export default function FillDocument() {
       navigate('/');
     }
     setLoading(false);
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    if (id) {
+      loadDocument(id);
+    }
+  }, [id, loadDocument]);
 
   if (loading) {
     return (
