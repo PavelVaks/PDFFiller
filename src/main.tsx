@@ -4,14 +4,25 @@ import App from './App.tsx';
 import './index.css';
 import { dbManager } from './lib/indexedDB';
 
-dbManager.initialize().then(() => {
-  console.log('IndexedDB initialized successfully');
-
+// Initialize the database and render the app
+const renderApp = () => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
     </StrictMode>
   );
-}).catch((error) => {
-  console.error('Failed to initialize IndexedDB:', error);
-});
+};
+
+// Wait for DB initialization with a timeout
+Promise.race([
+  dbManager.initialize().then(() => {
+    console.log('IndexedDB initialized successfully');
+  }),
+  new Promise((resolve) => setTimeout(resolve, 2000)) // 2 second timeout
+])
+  .catch((error) => {
+    console.error('Failed to initialize IndexedDB:', error);
+  })
+  .finally(() => {
+    renderApp();
+  });
