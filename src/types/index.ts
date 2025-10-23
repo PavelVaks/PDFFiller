@@ -1,4 +1,4 @@
-export type PlaceholderType = 'signature' | 'initials' | 'text' | 'date';
+export type PlaceholderType = 'signature' | 'initials' | 'text' | 'date' | 'checkbox';
 
 export interface Document {
   id: string;

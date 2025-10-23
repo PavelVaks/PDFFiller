@@ -25,6 +25,7 @@ export async function createDocument(
       id: generateId(),
       name,
       originalPdf: bytes,
+      pageCount: pageCount,
       createdAt: now,
       updatedAt: now,
     };
@@ -36,6 +37,7 @@ export async function createDocument(
       name: doc.name,
       file_data: fileData,
       page_count: pageCount,
+      session_id: '', // Not used in offline mode
       created_at: doc.createdAt,
       updated_at: doc.updatedAt,
     };
@@ -59,21 +61,31 @@ export async function getDocument(id: string): Promise<Document | null> {
       return null;
     }
 
+    // Convert Uint8Array to base64 without causing stack overflow
     let base64Data = '';
-    const bytes = Array.from(doc.originalPdf);
-    const binaryString = String.fromCharCode(...bytes);
+    const bytes = doc.originalPdf;
+    let binaryString = '';
+    
+    // Process in chunks to avoid maximum call stack size error
+    const chunkSize = 8192;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      const chunk = bytes.slice(i, i + chunkSize);
+      binaryString += String.fromCharCode.apply(null, Array.from(chunk) as any);
+    }
+    
     base64Data = 'data:application/pdf;base64,' + btoa(binaryString);
 
     const result: Document = {
       id: doc.id,
       name: doc.name,
       file_data: base64Data,
-      page_count: 1,
+      page_count: doc.pageCount,
+      session_id: '', // Not used in offline mode
       created_at: doc.createdAt,
       updated_at: doc.updatedAt,
     };
 
-    console.log('[Database] Document fetched:', { id: result.id, name: result.name });
+    console.log('[Database] Document fetched:', { id: result.id, name: result.name, pageCount: result.page_count });
     return result;
   } catch (error) {
     console.error('[Database] Error fetching document:', error);
@@ -226,6 +238,7 @@ export async function saveSavedSignature(
       console.log('[Database] Signature already exists, skipping duplicate save');
       return {
         id: existing.id,
+        session_id: '', // Not used in offline mode
         type: existing.type,
         image_data: existing.imageData,
         created_at: existing.createdAt,
@@ -244,6 +257,7 @@ export async function saveSavedSignature(
 
     return {
       id: signature.id,
+      session_id: '', // Not used in offline mode
       type: signature.type,
       image_data: signature.imageData,
       created_at: signature.createdAt,
@@ -269,6 +283,7 @@ export async function getSavedSignatures(
     return signatures
       .map((s): SavedSignature => ({
         id: s.id,
+        session_id: '', // Not used in offline mode
         type: s.type,
         image_data: s.imageData,
         created_at: s.createdAt,

@@ -1,10 +1,11 @@
 const DB_NAME = 'PDFFormFillerDB';
-const DB_VERSION = 1;
+const DB_VERSION = 3;
 
 export interface DBDocument {
   id: string;
   name: string;
   originalPdf: Uint8Array;
+  pageCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -42,39 +43,66 @@ export interface DBSignature {
 class IndexedDBManager {
   private db: IDBDatabase | null = null;
 
+  isInitialized(): boolean {
+    return this.db !== null;
+  }
+
   async initialize(): Promise<void> {
+    console.log('[IndexedDB] Starting initialization...');
     return new Promise((resolve, reject) => {
+      console.log('[IndexedDB] Opening database:', DB_NAME, 'version:', DB_VERSION);
       const request = indexedDB.open(DB_NAME, DB_VERSION);
 
-      request.onerror = () => reject(request.error);
+      request.onerror = () => {
+        console.error('[IndexedDB] Error opening database:', request.error);
+        
+        // Handle version error by deleting and recreating the database
+        if (request.error?.name === 'VersionError') {
+          console.log('[IndexedDB] Version conflict detected, clearing database...');
+          indexedDB.deleteDatabase(DB_NAME);
+          console.log('[IndexedDB] Database cleared, please reload the page');
+          reject(new Error('Database version conflict. Please reload the page.'));
+        } else {
+          reject(request.error);
+        }
+      };
+      
       request.onsuccess = () => {
+        console.log('[IndexedDB] Database opened successfully');
         this.db = request.result;
         resolve();
       };
 
       request.onupgradeneeded = (event) => {
+        console.log('[IndexedDB] Upgrade needed, creating object stores...');
         const db = (event.target as IDBOpenDBRequest).result;
 
         if (!db.objectStoreNames.contains('documents')) {
+          console.log('[IndexedDB] Creating documents store');
           const documentsStore = db.createObjectStore('documents', { keyPath: 'id' });
           documentsStore.createIndex('createdAt', 'createdAt', { unique: false });
         }
 
         if (!db.objectStoreNames.contains('placeholders')) {
+          console.log('[IndexedDB] Creating placeholders store');
           const placeholdersStore = db.createObjectStore('placeholders', { keyPath: 'id' });
           placeholdersStore.createIndex('documentId', 'documentId', { unique: false });
         }
 
         if (!db.objectStoreNames.contains('fieldValues')) {
+          console.log('[IndexedDB] Creating fieldValues store');
           const fieldValuesStore = db.createObjectStore('fieldValues', { keyPath: 'id' });
           fieldValuesStore.createIndex('documentId', 'documentId', { unique: false });
           fieldValuesStore.createIndex('placeholderId', 'placeholderId', { unique: false });
         }
 
         if (!db.objectStoreNames.contains('signatures')) {
+          console.log('[IndexedDB] Creating signatures store');
           const signaturesStore = db.createObjectStore('signatures', { keyPath: 'id' });
           signaturesStore.createIndex('type', 'type', { unique: false });
         }
+        
+        console.log('[IndexedDB] Object stores created');
       };
     });
   }
