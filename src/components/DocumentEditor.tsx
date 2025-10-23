@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FileSignature,
@@ -49,11 +49,24 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
   const [currentPageHeight, setCurrentPageHeight] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pendingPageDimensions = useRef<{ width: number; height: number } | null>(null);
 
   useEffect(() => {
     loadPlaceholders();
     loadSavedSignatures();
   }, [document.id]);
+
+  useEffect(() => {
+    if (pendingPageDimensions.current) {
+      const { width, height } = pendingPageDimensions.current;
+      if (currentPageWidth !== width || currentPageHeight !== height) {
+        setCurrentPageWidth(width);
+        setCurrentPageHeight(height);
+      }
+      pendingPageDimensions.current = null;
+    }
+  });
 
   const loadPlaceholders = async () => {
     const data = await getPlaceholders(document.id);
@@ -75,12 +88,11 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
     const width = placeholderType === 'signature' ? 200 : placeholderType === 'initials' ? 100 : 150;
     const height = placeholderType === 'signature' ? 80 : placeholderType === 'initials' ? 50 : 30;
 
-    const pageNumber = Math.floor(y / currentPageHeight) + 1;
-
+    // Use the current page number from the PDF viewer instead of calculating it
     const newPlaceholder = await createPlaceholder({
       document_id: document.id,
       type: placeholderType,
-      page_number: pageNumber,
+      page_number: currentPage,
       x,
       y,
       width,
@@ -339,9 +351,14 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
             numPages={document.page_count}
           >
             {(pageNumber, pageWidth, pageHeight) => {
+              // Store dimensions in ref to update in useEffect
               if (currentPageWidth !== pageWidth || currentPageHeight !== pageHeight) {
-                setCurrentPageWidth(pageWidth);
-                setCurrentPageHeight(pageHeight);
+                pendingPageDimensions.current = { width: pageWidth, height: pageHeight };
+              }
+
+              // Update current page if it has changed
+              if (currentPage !== pageNumber) {
+                setCurrentPage(pageNumber);
               }
 
               return (
