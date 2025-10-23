@@ -21,6 +21,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('[ErrorBoundary] Error caught:', error);
     console.error('[ErrorBoundary] Component stack:', errorInfo.componentStack);
   }
 
