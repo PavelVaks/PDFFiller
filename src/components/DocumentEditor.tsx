@@ -122,6 +122,15 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
     }
   };
 
+  const handleResizePlaceholder = async (id: string, width: number, height: number) => {
+    const success = await updatePlaceholder(id, { width, height });
+    if (success) {
+      setPlaceholders(
+        placeholders.map((p) => (p.id === id ? { ...p, width, height } : p))
+      );
+    }
+  };
+
   const handlePlaceholderClick = (placeholder: Placeholder) => {
     if (mode === 'fill') {
       setSelectedPlaceholder(placeholder);
@@ -378,11 +387,8 @@ export default function DocumentEditor({ document, mode: initialMode, onBack }: 
                             ? () => handleDeletePlaceholder(placeholder.id)
                             : undefined
                         }
-                        onMove={
-                          mode === 'edit'
-                            ? (x, y) => handleMovePlaceholder(placeholder.id, x, y)
-                            : undefined
-                        }
+                        onMove={(x, y) => handleMovePlaceholder(placeholder.id, x, y)}
+                        onResize={(width, height) => handleResizePlaceholder(placeholder.id, width, height)}
                         onClick={
                           mode === 'fill'
                             ? () => handlePlaceholderClick(placeholder)
