@@ -62,3 +62,6 @@ Works in all modern browsers that support:
 - FileReader API
 
 Tested on Chrome, Firefox, Safari, and Edge.
+
+
+Bla Bla BLaaa
